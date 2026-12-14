@@ -19,8 +19,18 @@ export interface SendResult {
   response: unknown;
 }
 
+export const LOGIN_EXPIRED =
+  'Netlify heeft het versturen tegengehouden (toegangsbeveiliging van de site, HTTP 401). Er is niets naar n8n of Cloudsuite gestuurd.';
+
+/** Netlify-toegangsbeveiliging geeft bij een verlopen login een HTML-loginpagina terug in plaats van JSON. */
+export const isLoginPage = (res: Response, text: string) =>
+  (res.headers.get('content-type') ?? '').includes('text/html') ||
+  /^\s*<!doctype html|<html/i.test(text) ||
+  /app\.netlify\.com\/(edge-access|login)/.test(text);
+
 async function read(res: Response) {
   const text = await res.text();
+  if (isLoginPage(res, text)) return { error: LOGIN_EXPIRED, loginExpired: true };
   try {
     return JSON.parse(text);
   } catch {
@@ -47,6 +57,6 @@ export async function sendVariant(env: CloudsuiteEnv, body: VariantBody): Promis
     body: JSON.stringify({ env, key: body.key, body }),
   });
   const data = await read(res);
-  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  if (!res.ok || data.loginExpired || typeof data.status !== 'number') throw new Error(data.error ?? `HTTP ${res.status}`);
   return data as SendResult;
 }
