@@ -114,6 +114,12 @@ bericht ontving. Voorbeeldworkflow: `n8n/variant-fixer-workflow.json` (Webhook �
 
 Let op: pas ook de PIM aan via de export, anders zet de volgende integratierun de oude waarden terug.
 
+## Status per Model
+
+`open` → `voorstel geaccepteerd` → `geëxporteerd` gaan automatisch. **Aangepast in PIM** zet je zelf met de knop
+rechtsboven in het foutdetail (nog een keer klikken haalt de markering weg); die status gaat voor de andere. Filteren
+kan op het dashboard. De status staat alleen in deze browser.
+
 ## Prijzen
 
 De kolom `Huidige Artikelprijs Verkoop` wordt genegeerd: de app toont hem niet en laat hem weg uit de PIM-export, zodat een import nooit prijzen kan wijzigen.

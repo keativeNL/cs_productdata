@@ -107,6 +107,19 @@ export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOpt
           </div>
         </div>
         <div className="actions">
+          {modelState?.pimAangepast ? (
+            <button
+              className="pim-done"
+              title="Klik om de markering weg te halen"
+              onClick={() => onUpdate((ms) => ({ ...ms, pimAangepast: undefined }))}
+            >
+              ✓ Aangepast in PIM <span className="small">({new Date(modelState.pimAangepast).toLocaleDateString('nl-NL')})</span>
+            </button>
+          ) : (
+            <button onClick={() => onUpdate((ms) => ({ ...ms, pimAangepast: new Date().toISOString() }))}>
+              Markeer als Aangepast in PIM
+            </button>
+          )}
           <button className="primary" disabled={!accepted.length} onClick={exportOne} title={accepted.length ? '' : 'Accepteer eerst een voorstel'}>
             Download PIM-importbestand
           </button>

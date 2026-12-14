@@ -112,6 +112,8 @@ h2 { font-size: 16px; margin: 0 0 10px; }
 .status-open { background: #eef0f3; }
 .status-voorstelgeaccepteerd { background: var(--accent-soft); color: var(--accent); }
 .status-gexporteerd { background: var(--ok-soft); color: var(--ok); }
+.status-aangepastinPIM { background: var(--ok); color: #fff; }
+button.pim-done { background: var(--ok); border-color: var(--ok); color: #fff; }
 .tile.actie-PIMdata, .tile.actie-Integratie, .tile.actie-Cloudsuite, .tile.actie-Productfeed, .tile.actie-Controleren { background: #fff; }
 
 .finding { border-left: 4px solid var(--line); padding: 6px 12px; margin-bottom: 10px; }
