@@ -68,7 +68,10 @@ export function importRows(
   onlyChangedColumns: boolean,
 ): string[][] {
   if (!onlyChangedColumns) {
-    return [src.headers, ...rowIndices.map((i) => [...(corrected.get(i) ?? src.rows[i])])];
+    // Prijzen blijven buiten beschouwing: de prijskolom gaat niet mee terug naar STEP.
+    const prijsIdx = src.colIndex[COL.prijs];
+    const keep = src.headers.map((_, i) => i).filter((i) => i !== prijsIdx);
+    return [keep.map((i) => src.headers[i]), ...rowIndices.map((i) => keep.map((ci) => (corrected.get(i) ?? src.rows[i])[ci] ?? ''))];
   }
   const changedCols = new Set(changes.map((c) => c.kolom));
   const cols = src.headers

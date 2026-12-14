@@ -27,13 +27,13 @@ interface Props {
 }
 
 const ITEM_COLS: [string, string][] = [
+  [COL.model, 'Model'],
   [COL.geblokkeerd, 'Geblokkeerd'],
   [COL.inactief, 'Inactief'],
   [COL.active, 'Active'],
   [COL.groupBy, 'Group by'],
   [COL.naam, 'Naam'],
   [COL.attributen, 'Attributen'],
-  [COL.prijs, 'Prijs'],
 ];
 
 const MATCH_TEXT: Record<Analysis['match']['kind'], string> = {
@@ -166,7 +166,7 @@ export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOpt
       {items.length > 0 && (
         <div className="card">
           <h2>
-            Items van het Model <span className="muted small">(afwijkende waarden gemarkeerd{a.shared.level ? '; kleur = cluster' : ''})</span>
+            Items van het Model <span className="muted small">(afwijkende waarden gemarkeerd{a.shared.level ? '; kleur = cluster' : ''}; → = waarde na geaccepteerde correcties)</span>
           </h2>
           <div className="table-wrap">
             <table className="items">
@@ -192,9 +192,16 @@ export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOpt
                       <td>{prefixOf(id)}</td>
                       {ITEM_COLS.map(([h]) => {
                         const v = val(c, it, h);
+                        const nieuw = corrected.get(it.index)?.[c.colIndex[h]];
                         return (
                           <td key={h} className={majority[h] !== undefined && v !== majority[h] ? 'deviant' : ''}>
                             <Show v={v} />
+                            {nieuw !== undefined && nieuw !== v && (
+                              <span className="nieuw" title="Na de geaccepteerde correcties">
+                                {' '}
+                                → <Show v={nieuw} />
+                              </span>
+                            )}
                           </td>
                         );
                       })}

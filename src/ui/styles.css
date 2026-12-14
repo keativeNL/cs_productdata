@@ -88,7 +88,7 @@ h2 { font-size: 16px; margin: 0 0 10px; }
 .check.block { display: flex; align-items: flex-start; margin-bottom: 10px; }
 
 .vtable { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.vtable .tr { display: grid; grid-template-columns: 2.4fr 1.4fr 1.6fr 0.9fr 0.6fr 0.8fr 1.1fr; width: 100%; align-items: center; }
+.vtable .tr { display: grid; grid-template-columns: 1.9fr 1.9fr 1.3fr 1.5fr 0.9fr 0.6fr 0.8fr 1.1fr; width: 100%; align-items: center; }
 .vtable .thead { background: #fafbfc; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 12px; }
 .vtable .th, .vtable .td { padding: 8px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vtable .sortable { cursor: pointer; user-select: none; }
@@ -171,3 +171,5 @@ details summary { cursor: pointer; color: var(--muted); margin-top: 6px; }
 .n8n label.block input { display: block; width: 100%; max-width: 640px; margin: 4px 0; }
 .n8n .inline { display: flex; gap: 8px; max-width: 640px; }
 .n8n .inline input { flex: 1; }
+.deviantText { color: var(--warn); }
+.items .nieuw { color: var(--ok); font-weight: 600; }

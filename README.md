@@ -114,6 +114,10 @@ bericht ontving. Voorbeeldworkflow: `n8n/variant-fixer-workflow.json` (Webhook â
 
 Let op: pas ook de PIM aan via de export, anders zet de volgende integratierun de oude waarden terug.
 
+## Prijzen
+
+De kolom `Huidige Artikelprijs Verkoop` wordt genegeerd: de app toont hem niet en laat hem weg uit de PIM-export, zodat een import nooit prijzen kan wijzigen.
+
 ## Data
 
 Echte PIM-exports en foutlogs horen **niet** in deze repo: `.gitignore` sluit `*.csv`, `*.xlsx`, `*.txt` en `data/` uit. De app verwerkt alles in de browser, er gaat geen data naar een server.
