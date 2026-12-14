@@ -1,0 +1,101 @@
+{
+  "name": "Variant Fixer → Cloudsuite productvariant",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "variant-fixer",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1f0c6c2-0001-4c1e-9a10-000000000001",
+      "name": "Webhook Variant Fixer",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "variant-fixer"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "a1f0c6c2-0002-4c1e-9a10-000000000002",
+              "leftValue": "={{ $json.body.omgeving }}",
+              "rightValue": "productie",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1f0c6c2-0003-4c1e-9a10-000000000003",
+      "name": "Productie?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://VUL-HIER-HET-PRODUCTIEDOMEIN-IN/api/origin/{{ encodeURIComponent($json.body.origin) }}/productvariant/{{ encodeURIComponent($json.body.key) }}/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body.body) }}",
+        "options": { "response": { "response": { "fullResponse": true, "neverError": true } } }
+      },
+      "id": "a1f0c6c2-0004-4c1e-9a10-000000000004",
+      "name": "Cloudsuite PRODUCTIE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, -100]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://VUL-HIER-HET-TESTDOMEIN-IN/api/origin/{{ encodeURIComponent($json.body.origin) }}/productvariant/{{ encodeURIComponent($json.body.key) }}/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body.body) }}",
+        "options": { "response": { "response": { "fullResponse": true, "neverError": true } } }
+      },
+      "id": "a1f0c6c2-0005-4c1e-9a10-000000000005",
+      "name": "Cloudsuite TEST",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 100]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: $json.statusCode, response: $json.body ?? null }) }}",
+        "options": {}
+      },
+      "id": "a1f0c6c2-0006-4c1e-9a10-000000000006",
+      "name": "Antwoord naar Variant Fixer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 0]
+    }
+  ],
+  "connections": {
+    "Webhook Variant Fixer": { "main": [[{ "node": "Productie?", "type": "main", "index": 0 }]] },
+    "Productie?": {
+      "main": [
+        [{ "node": "Cloudsuite PRODUCTIE", "type": "main", "index": 0 }],
+        [{ "node": "Cloudsuite TEST", "type": "main", "index": 0 }]
+      ]
+    },
+    "Cloudsuite PRODUCTIE": { "main": [[{ "node": "Antwoord naar Variant Fixer", "type": "main", "index": 0 }]] },
+    "Cloudsuite TEST": { "main": [[{ "node": "Antwoord naar Variant Fixer", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

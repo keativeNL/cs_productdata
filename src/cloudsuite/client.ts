@@ -5,12 +5,14 @@ const ENDPOINT = '/api/cloudsuite';
 export interface ProxyStatus {
   origin: string;
   omgevingen: Record<CloudsuiteEnv, boolean>;
+  via?: Record<CloudsuiteEnv, 'n8n' | 'direct' | null>;
 }
 
 export interface SendResult {
   status: number;
   ok: boolean;
   omgeving: CloudsuiteEnv;
+  via?: 'n8n' | 'direct';
   path: string;
   response: unknown;
 }
