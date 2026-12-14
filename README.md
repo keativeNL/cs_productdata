@@ -21,6 +21,8 @@ npm run dev
 
 Open daarna de URL die in de terminal verschijnt, upload de PIM-export (`CS_Varianten-*.csv`) en plak of upload de foutlog. Tekstbestanden uit Kladblok werken in elke codering (UTF-8, ANSI of Unicode); de app herkent dat zelf.
 
+De foutlog mag in deze vormen: `Variant<TAB>Oorzaak`, `Variant;Oorzaak` of het Cloudsuite-formaat `1000001010;productvariant;Fout;<Variant>;<Oorzaak>;`. Bij de PIM-export worden scheidingsteken (`;`, tab, komma) en de kopregel automatisch herkend.
+
 Overige commando's:
 
 | Commando | Wat het doet |
