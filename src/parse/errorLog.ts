@@ -83,6 +83,13 @@ export function parseCause(raw: string): ParsedCause {
 function splitLine(line: string): [string, string] | null {
   const tab = line.indexOf('\t');
   if (tab >= 0) return [line.slice(0, tab), line.slice(tab + 1)];
+  // Cloudsuite-exportformaat: `1000001010;productvariant;Fout;<Variant>;<JSON>;`
+  // De variant is het veld direct vóór de JSON.
+  const js = line.search(/;\s*"?\{/);
+  if (js >= 0) {
+    const fields = line.slice(0, js).split(';');
+    return [fields[fields.length - 1], line.slice(js + 1)];
+  }
   const m = line.match(/^(.*?)[;,]\s*("?\{.*)$/);
   if (m) return [m[1], m[2]];
   // Tabs vervangen door spaties (bijv. na kopiëren in Kladblok): splits op witruimte vóór de JSON.
@@ -96,7 +103,10 @@ export interface ErrorLogResult {
   skipped: { line: number; text: string }[];
 }
 
-/** Parse de foutlog (`Variant<TAB>Oorzaak` per regel, optionele header). */
+/**
+ * Parse de foutlog. Ondersteund per regel: `Variant<TAB>Oorzaak` (optionele header),
+ * `Variant;Oorzaak` en het Cloudsuite-formaat `1000001010;productvariant;Fout;Variant;Oorzaak;`.
+ */
 export function parseErrorLog(text: string): ErrorLogResult {
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   const entries: LogEntry[] = [];
@@ -112,7 +122,7 @@ export function parseErrorLog(text: string): ErrorLogResult {
       return;
     }
     const variantRaw = unquote(parts[0]);
-    const causeRaw = unquote(parts[1]).trim();
+    const causeRaw = unquote(parts[1].trim().replace(/;+$/, '')).trim();
     if (/^variant$/i.test(variantRaw.trim()) && /^oorzaak$/i.test(causeRaw.trim())) return;
     const dedupe = `${variantRaw}\u0000${causeRaw}`;
     if (seen.has(dedupe)) return;

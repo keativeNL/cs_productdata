@@ -27,7 +27,21 @@ describe('parseSourceCsv', () => {
     expect(s.extraCols.parent).toBe('Ouder');
   });
   it('weigert een bestand zonder <ID>/Model', () => {
-    expect(() => parseSourceCsv('"a";"b"\n"1";"2"\n')).toThrow(/Verplichte kolom/);
+    expect(() => parseSourceCsv('"a";"b"\n"1";"2"\n')).toThrow(/Verplichte kolommen <ID> en Model niet gevonden/);
+  });
+  it('herkent een foutlog die in het verkeerde vak is gesleept', () => {
+    expect(() => parseSourceCsv('1000001010;productvariant;Fout;10082;{"group_by":["x"]};\r\n')).toThrow(/lijkt de foutlog/);
+  });
+  it('herkent tab/komma, kopregel lager in het bestand en anders geschreven koppen', () => {
+    const s = parseSourceCsv('Export CS_Varianten\nID\tmodel\tCloudsuite variant naam\nitem-1\t06231\tX\n');
+    expect(s.delimiter).toBe('\t');
+    expect(s.headers).toEqual(['ID', 'model', 'Cloudsuite variant naam']);
+    expect(cell(s, 0, COL.model)).toBe('06231');
+    expect(cell(s, 0, COL.id)).toBe('item-1');
+    expect(cell(s, 0, COL.naam)).toBe('X');
+    expect(s.warnings.join(' ')).toMatch(/tab/);
+    const c = parseSourceCsv('"<ID>","Model"\n"item-1","A, B"\n');
+    expect(cell(c, 0, COL.model)).toBe('A, B');
   });
 });
 
@@ -66,6 +80,16 @@ describe('parseErrorLog', () => {
     const c = parseCause('{"products":[["Product with key=item-2872924 not found (for origin wiltec)."],["x"],{},["y"]]}');
     expect(c.products?.positions).toBe(4);
     expect(c.products?.errors[0].key).toBe('item-2872924');
+  });
+  it('leest het Cloudsuite-formaat met vaste velden en afsluitende ;', () => {
+    const l = parseErrorLog(
+      '1000001010;productvariant;Fout;001-0130;{"products":[{},["Product with key=item-1 not found (for origin wiltec)."]]};\r\n' +
+        '1000001010;productvariant;Fout;Norton Ice 80mm;{"overrule_product_name":["Must be a valid boolean."]};\r\n',
+    );
+    expect(l.entries.map((e) => e.variant)).toEqual(['001-0130', 'Norton Ice 80mm']);
+    expect(l.entries[0].cause.products?.errors[0].key).toBe('item-1');
+    expect(l.entries[0].cause.jsonError).toBeUndefined();
+    expect(l.entries[1].cause.overrule).toBeTruthy();
   });
   it('accepteert ; als scheidingsteken en Excel-aanhalingstekens', () => {
     const l = parseErrorLog('A;"{""name"":[""x""]}"');

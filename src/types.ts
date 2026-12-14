@@ -8,6 +8,8 @@ export interface SourceData {
   /** Optionele extra kolommen die herkend zijn (§6.1). */
   extraCols: { parent?: string; erp?: string; klant?: string };
   warnings: string[];
+  /** Herkend scheidingsteken van de bron (voor de CSV-export). */
+  delimiter?: string;
 }
 
 export interface PositionError {
