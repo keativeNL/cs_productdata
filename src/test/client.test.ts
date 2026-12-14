@@ -49,3 +49,13 @@ describe('n8n-client (rechtstreeks vanuit de browser)', () => {
     expect(interpretResponse(200, { status: 400, response: { name: ['x'] } })).toMatchObject({ status: 400, ok: false, alleenN8n: false });
   });
 });
+
+import { stepUrl } from '../ui/format';
+describe('STEP-link', () => {
+  it('zet het item-ID na selection=', () => {
+    expect(stepUrl('custom-item-667002')).toBe(
+      'https://wiltec-prod.mdm.stibosystems.com/webui/wui_WiltecPortal#contextID=nl-NL&workspaceID=Main&selection=custom-item-667002&nodeType=product&selectedTab=576616238.0',
+    );
+    expect(stepUrl(' item-1 ')).toContain('selection=item-1&');
+  });
+});

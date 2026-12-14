@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { type N8nSettings, type SendResult, sendVariant, settingsProblems } from '../cloudsuite/client';
 import { type VariantPayload, validateBody } from '../cloudsuite/payload';
+import { StepLink } from './format';
 import type { SentRecord } from './state';
 
 interface Props {
@@ -118,7 +119,7 @@ function PayloadCard({
           <ul className="small">
             {p.excluded.map((x) => (
               <li key={x.id}>
-                <code>{x.id}</code>: {x.reden}
+                <code>{x.id.startsWith('rij ') ? x.id : <StepLink id={x.id} />}</code>: {x.reden}
               </li>
             ))}
           </ul>
