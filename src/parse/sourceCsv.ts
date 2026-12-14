@@ -20,6 +20,11 @@ function detectExtraCols(headers: string[], rows: string[][], standardIdx: Set<n
   headers.forEach((h, i) => {
     if (standardIdx.has(i)) return;
     const lh = h.toLowerCase();
+    // STEP-naam van het item, kolom "<Name>" (niet "Cloudsuite Variant Naam").
+    if (!extra.name && normalizeHeader(h) === 'name') {
+      extra.name = h;
+      return;
+    }
     if (!extra.erp && (lh.includes('att_cdprodext') || /artikelnummer\s*erp/.test(lh))) extra.erp = h;
     else if (!extra.klant && lh.includes('klantnummer')) extra.klant = h;
     else if (!extra.parent && (lh.includes('bovenliggend') || lh.includes('parent'))) extra.parent = h;
