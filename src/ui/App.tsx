@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { analyzeAll, buildContext } from '../analyze/detectors';
+import { DEFAULT_N8N_SETTINGS, type N8nSettings } from '../cloudsuite/client';
 import { DEFAULT_ATTRIBUTE_MAP } from '../fix/attributeMap';
 import { DEFAULT_EXPORT_OPTIONS, type ExportOptions } from '../fix/buildExport';
 import { type Proposal, buildProposals } from '../fix/rules';
@@ -22,6 +23,7 @@ export function App() {
   const [attributeMap, setAttributeMap] = useStored<AttributeMap>('vf.attributeMap', DEFAULT_ATTRIBUTE_MAP);
   const [exportOptions, setExportOptions] = useStored<ExportOptions>('vf.exportOptions', DEFAULT_EXPORT_OPTIONS, true);
   const [modelStates, setModelStates] = useStored<ModelStates>('vf.modelState', {});
+  const [n8n, setN8n] = useStored<N8nSettings>('vf.n8n', DEFAULT_N8N_SETTINGS, true);
 
   const ctx = useMemo(() => (src && log ? buildContext(src, log.entries, attributeMap) : null), [src, log, attributeMap]);
   const analyses = useMemo(() => (ctx && log ? analyzeAll(ctx, log.entries) : []), [ctx, log]);
@@ -68,7 +70,7 @@ export function App() {
             Instellingen
           </button>
         </nav>
-        <div className="privacy" title="Alleen een variant die u zelf naar Cloudsuite stuurt, verlaat de browser.">Data blijft in deze browser</div>
+        <div className="privacy" title="Alleen een variant die je zelf naar Cloudsuite stuurt, gaat naar n8n.">Data blijft in deze browser</div>
       </header>
       <main>
         {current && ctx ? (
@@ -78,6 +80,8 @@ export function App() {
             proposals={proposals.get(current.key) ?? []}
             modelState={modelStates[current.key]}
             exportOptions={exportOptions}
+            n8n={n8n}
+            onOpenSettings={() => (setSelected(null), setView('settings'))}
             onUpdate={(fn) => updateModel(current.key, fn)}
             onBack={() => setSelected(null)}
           />
@@ -113,6 +117,8 @@ export function App() {
             onAttributeMap={setAttributeMap}
             exportOptions={exportOptions}
             onExportOptions={setExportOptions}
+            n8n={n8n}
+            onN8n={setN8n}
             onClearStatus={() => setModelStates({})}
           />
         )}

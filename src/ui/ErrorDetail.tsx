@@ -8,6 +8,7 @@ import { buildMissingKeysExport, buildPimExport, type ExportOptions } from '../f
 import { recheck } from '../fix/recheck';
 import { type DecisionStatus, type Proposal, applyAccepted } from '../fix/rules';
 import type { Analysis } from '../types';
+import type { N8nSettings } from '../cloudsuite/client';
 import { CloudsuiteSend } from './CloudsuiteSend';
 import { downloadFiles } from './download';
 import { ActieBadge, ErnstBadge, Show, nl } from './format';
@@ -19,6 +20,8 @@ interface Props {
   proposals: Proposal[];
   modelState: ModelState | undefined;
   exportOptions: ExportOptions;
+  n8n: N8nSettings;
+  onOpenSettings: () => void;
   onUpdate: (fn: (ms: ModelState) => ModelState) => void;
   onBack: () => void;
 }
@@ -40,7 +43,7 @@ const MATCH_TEXT: Record<Analysis['match']['kind'], string> = {
   none: 'niet gevonden in de export',
 };
 
-export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOptions, onUpdate, onBack }: Props) {
+export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOptions, n8n, onOpenSettings, onUpdate, onBack }: Props) {
   const c = ctx.src;
   const items = useMemo(() => itemsOf(c, a.match.rows), [c, a]);
   const [openProp, setOpenProp] = useState<string | null>(null);
@@ -386,6 +389,8 @@ export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOpt
         <CloudsuiteSend
           payloads={payloads}
           recheckOk={re.ok}
+          n8n={n8n}
+          onOpenSettings={onOpenSettings}
           sent={modelState?.cloudsuite}
           onSent={(key, rec) => onUpdate((ms) => ({ ...ms, cloudsuite: { ...ms.cloudsuite, [key]: rec } }))}
         />

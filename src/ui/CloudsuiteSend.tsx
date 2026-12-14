@@ -1,37 +1,38 @@
 import { useEffect, useMemo, useState } from 'react';
-import { type ProxyStatus, type SendResult, fetchProxyStatus, sendVariant } from '../cloudsuite/client';
-import { type CloudsuiteEnv, type VariantPayload, validateBody } from '../cloudsuite/payload';
+import { type N8nSettings, type SendResult, sendVariant, settingsProblems } from '../cloudsuite/client';
+import { type VariantPayload, validateBody } from '../cloudsuite/payload';
 import type { SentRecord } from './state';
 
 interface Props {
   payloads: VariantPayload[];
   /** Hercontrole nog niet schoon: extra waarschuwing tonen. */
   recheckOk: boolean;
+  n8n: N8nSettings;
+  onOpenSettings: () => void;
   sent: Record<string, SentRecord> | undefined;
   onSent: (key: string, rec: SentRecord) => void;
 }
 
-export function CloudsuiteSend({ payloads, recheckOk, sent, onSent }: Props) {
-  // Alleen productie, via de n8n-webhook.
-  const env: CloudsuiteEnv = 'productie';
-  const [status, setStatus] = useState<ProxyStatus | null>(null);
-  const [statusError, setStatusError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetchProxyStatus().then(setStatus, (e: Error) => setStatusError(e.message));
-  }, []);
-
+export function CloudsuiteSend({ payloads, recheckOk, n8n, onOpenSettings, sent, onSent }: Props) {
+  const problems = settingsProblems(n8n);
   return (
     <div className="card cloudsuite">
       <h2>Naar Cloudsuite sturen</h2>
       <p className="muted small">
-        Stuurt de JSON hieronder naar de n8n-webhook voor Cloudsuite <strong>productie</strong>, die de variant in Cloudsuite
-        zet (<code>PUT /api/origin/{status?.origin ?? 'wiltec'}/productvariant/&#123;key&#125;/</code>). Bestaat de variant nog
-        niet, dan wordt hij aangemaakt. Producten in deze call worden uit hun huidige variant gehaald. Pas daarna ook de PIM
-        aan (export hierboven), anders zet de volgende integratierun de oude waarden terug.
+        Stuurt de JSON hieronder vanuit deze browser naar de n8n-webhook voor Cloudsuite <strong>productie</strong>, die de
+        variant in Cloudsuite zet. Bestaat de variant nog niet, dan wordt hij aangemaakt. Producten in deze call worden uit
+        hun huidige variant gehaald. Pas daarna ook de PIM aan (export hierboven), anders zet de volgende integratierun de
+        oude waarden terug.
       </p>
-      {statusError && <p className="badText">{statusError}</p>}
       <p className="badText small">Let op: dit wijzigt de live webshop.</p>
+      {problems.length > 0 && (
+        <p className="warnText small">
+          {problems.join(' ')}{' '}
+          <button className="link" onClick={onOpenSettings}>
+            Naar Instellingen
+          </button>
+        </p>
+      )}
       {!recheckOk && (
         <p className="badText small">De hercontrole meldt nog problemen. Accepteer eerst de voorstellen of controleer de body goed.</p>
       )}
@@ -40,8 +41,8 @@ export function CloudsuiteSend({ payloads, recheckOk, sent, onSent }: Props) {
         <PayloadCard
           key={p.key}
           payload={p}
-          env={env}
-          envReady={!!status?.omgevingen[env]}
+          n8n={n8n}
+          ready={problems.length === 0}
           last={sent?.[p.key]}
           onSent={(rec) => onSent(p.key, rec)}
         />
@@ -52,14 +53,14 @@ export function CloudsuiteSend({ payloads, recheckOk, sent, onSent }: Props) {
 
 function PayloadCard({
   payload: p,
-  env,
-  envReady,
+  n8n,
+  ready,
   last,
   onSent,
 }: {
   payload: VariantPayload;
-  env: CloudsuiteEnv;
-  envReady: boolean;
+  n8n: N8nSettings;
+  ready: boolean;
   last: SentRecord | undefined;
   onSent: (rec: SentRecord) => void;
 }) {
@@ -90,9 +91,9 @@ function PayloadCard({
     setError(null);
     setResult(null);
     try {
-      const r = await sendVariant(env, b);
+      const r = await sendVariant(n8n, b);
       setResult(r);
-      onSent({ env, at: new Date().toISOString(), status: r.status, ok: r.ok });
+      onSent({ env: 'productie', at: new Date().toISOString(), status: r.status, ok: r.ok });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -147,10 +148,9 @@ function PayloadCard({
         </ul>
       )}
       <div className="row">
-        <button className="primary" disabled={busy || !envReady || blocking.length > 0} onClick={send}>
+        <button className="primary" disabled={busy || !ready || blocking.length > 0} onClick={send}>
           {busy ? 'Versturen…' : '⚡Naar Cloudsuite productie sturen'}
         </button>
-        {!envReady && <span className="muted small"> De koppeling is niet beschikbaar.</span>}
       </div>
       {error && <p className="badText">Fout: {error}</p>}
       {result && (
@@ -160,8 +160,8 @@ function PayloadCard({
               <>n8n heeft het bericht ontvangen (HTTP {result.status}). Of Cloudsuite het accepteerde, zie je in n8n.</>
             ) : (
               <>
-                Cloudsuite antwoordde{result.via === 'n8n' ? ' (via n8n)' : ''} HTTP {result.status}{' '}
-                {result.ok ? '(geaccepteerd)' : '(afgekeurd)'} op <code>{result.path}</code>
+                Cloudsuite antwoordde (via n8n) HTTP {result.status} {result.ok ? '(geaccepteerd)' : '(afgekeurd)'} voor variant{' '}
+                <code>{p.key}</code>
               </>
             )}
           </p>
