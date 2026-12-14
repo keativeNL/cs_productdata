@@ -1,0 +1,13 @@
+{
+  "att_cdatandeenhd": { "fix": "att_cdstandeenhd", "reden": "Typfout" },
+  "cd_attstandeenhd": { "fix": "att_cdstandeenhd", "reden": "Typfout" },
+  "cd_standeenhd": { "fix": "att_cdstandeenhd", "reden": "Typfout" },
+  "att_standeenhd": { "fix": "att_cdstandeenhd", "reden": "Typfout" },
+  "Att_Inhoud": { "fix": "att_Inhoud", "reden": "Hoofdletter; att_Inhoud werkt bij andere modellen" },
+  "Att_ETIM_EF000880": { "fix": "ETIM_EF000880", "reden": "Onjuist prefix" },
+  "Att_ETIM_EF000008": { "fix": "ETIM_EF000008", "reden": "Onjuist prefix (eerst verifiëren in Cloudsuite)" },
+  "att_Breedte": { "fix": null, "reden": "Bestaat niet in Cloudsuite: aanmaken of att_TapeBreedte gebruiken", "actieBij": "Cloudsuite" },
+  "att_Diameter": { "fix": null, "reden": "Bestaat niet in Cloudsuite", "actieBij": "Cloudsuite" },
+  "att_diameter": { "fix": null, "reden": "Bestaat niet in Cloudsuite", "actieBij": "Cloudsuite" },
+  "att_Rollbreedte": { "fix": null, "reden": "Bestaat niet in Cloudsuite", "actieBij": "Cloudsuite" }
+}
