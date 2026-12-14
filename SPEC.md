@@ -53,7 +53,7 @@ src/
 | `Cloudsuite Variant Group by` | | `group_by_variant`/`group_by_attributes`/leeg |
 | `Cloudsuite Variant Naam` | | tekst/leeg |
 | `Cloudsuite Variant Unique Search` | | `Ja`/`Nee`/leeg |
-| `Huidige Artikelprijs Verkoop` | | bijv. `34.22000 €` |
+| `Huidige Artikelprijs Verkoop` | | bijv. `34.22000 €`. Wordt genegeerd: niet getoond en niet geëxporteerd. |
 
 - **Alles als tekst inlezen** (geen type-inferentie). Model-waarden als `06231` moeten hun voorloopnul houden.
 - Waarden kunnen witruimte of regeleinden bevatten (bijv. `att_TapeBreedte\n`). Bewaar de ruwe waarde en werk daarnaast met een getrimde versie. Signaleer dit als datafout.
@@ -198,7 +198,7 @@ Regels:
 3. **Detail** (paneel of pagina na klik):
    - Bovenaan in gewone taal: wat er mis is, waarom, bij wie de actie ligt.
    - Ruwe foutmelding (ingeklapt).
-   - Itemtabel van het Model: ID, prefix, Geblokkeerd, Inactief, Active, Group by, Naam, Attributen, prijs. Afwijkende waarden gemarkeerd; clusters (D1) als groepen met een kleur.
+   - Itemtabel van het Model: ID, prefix, Model, Geblokkeerd, Inactief, Active, Group by, Naam, Attributen (prijs bewust weggelaten: prijzen blijven buiten beschouwing). Afwijkende waarden gemarkeerd; clusters (D1) als groepen met een kleur.
    - Bij D6: ontbrekende keys gemarkeerd, met hun status.
    - Correctievoorstellen: tabel oud → nieuw met accepteren/aanpassen/afwijzen en de resultaatcheck "na correctie".
    - Knop "Download PIM-importbestand" (uitgeschakeld zonder geaccepteerde wijzigingen) en "Download te controleren productkeys" (bij D6).

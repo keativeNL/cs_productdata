@@ -12,7 +12,7 @@ import { type Status, STATUSES, collectExport } from './state';
 const KINDS: ErrorKind[] = ['Group_by', 'Naam', 'Overrule', 'Attribuut', 'Producten', 'Onbekend'];
 const ACTIES: ActieBij[] = ['PIM-data', 'Integratie', 'Cloudsuite', 'Productfeed', 'Controleren'];
 
-type SortKey = 'variant' | 'kinds' | 'actie' | 'shared' | 'items' | 'missing' | 'status';
+type SortKey = 'variant' | 'model' | 'kinds' | 'actie' | 'shared' | 'items' | 'missing' | 'status';
 
 interface Props {
   ctx: AnalyzeContext;
@@ -65,6 +65,8 @@ export function Dashboard({ ctx, analyses, proposals, statuses, exportOptions, o
       switch (sort.key) {
         case 'variant':
           return a.entry.variant.toLowerCase();
+        case 'model':
+          return (a.match.model ?? '').toLowerCase();
         case 'kinds':
           return a.errorKinds.join(',');
         case 'actie':
@@ -146,7 +148,7 @@ export function Dashboard({ ctx, analyses, proposals, statuses, exportOptions, o
       </div>
 
       <div className="filters">
-        <input type="search" placeholder="Zoek op Model of item-ID…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input type="search" placeholder="Zoek op variant, Model of item-ID…" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={kind} onChange={(e) => setKind(e.target.value as ErrorKind | '')}>
           <option value="">Alle foutsoorten</option>
           {KINDS.map((k) => (
@@ -173,7 +175,8 @@ export function Dashboard({ ctx, analyses, proposals, statuses, exportOptions, o
 
       <div className="vtable">
         <div className="tr thead">
-          {header('variant', 'Variant (Model)')}
+          {header('variant', 'Variant (foutlog)')}
+          {header('model', 'Model (PIM)')}
           {header('kinds', 'Foutsoort(en)')}
           {header('actie', 'Actie bij')}
           {header('shared', 'Gedeeld Model?')}
@@ -195,10 +198,13 @@ export function Dashboard({ ctx, analyses, proposals, statuses, exportOptions, o
                 >
                   <div className="td">
                     <span className="variant">{a.entry.variant}</span>
-                    {a.match.model !== undefined && a.match.model !== a.entry.variant && (
-                      <span className="muted small"> → {a.match.model}</span>
+                  </div>
+                  <div className="td" title={a.match.model}>
+                    {a.match.model !== undefined ? (
+                      <span className={a.match.model !== a.entry.variant ? 'deviantText' : ''}>{a.match.model}</span>
+                    ) : (
+                      <span className="badge ernst-fout">niet in export</span>
                     )}
-                    {a.match.kind === 'none' && <span className="badge ernst-fout">niet in export</span>}
                   </div>
                   <div className="td">{a.errorKinds.join(', ')}</div>
                   <div className="td">

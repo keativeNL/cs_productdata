@@ -128,7 +128,11 @@ describe('export (§6)', () => {
     const wb = XLSX.read(file.data as Uint8Array, { type: 'array' });
     expect(wb.SheetNames).toEqual(['Import', 'Wijzigingen']);
     const imp = XLSX.utils.sheet_to_json<string[]>(wb.Sheets.Import, { header: 1, raw: true });
-    expect(imp[0]).toEqual(src.headers);
+    // Exacte headers, behalve de prijskolom: prijzen blijven buiten beschouwing.
+    expect(imp[0]).toEqual(src.headers.filter((h) => h !== COL.prijs));
+    expect(imp[0]).not.toContain('Huidige Artikelprijs Verkoop');
+    expect(imp.every((r) => r.length <= src.headers.length - 1)).toBe(true);
+    expect(JSON.stringify(imp)).not.toContain('€');
     expect(imp).toHaveLength(1 + 8);
     expect(wb.Sheets.Import.B2.t).toBe('s');
     expect(wb.Sheets.Import.B2.v).toBe('FALSE');
