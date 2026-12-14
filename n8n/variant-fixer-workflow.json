@@ -6,13 +6,19 @@
         "httpMethod": "POST",
         "path": "cloudsuite-varianten-productie",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {
+          "allowedOrigins": "https://variant-fixer.netlify.app"
+        },
+        "authentication": "headerAuth"
       },
       "id": "a1f0c6c2-0001-4c1e-9a10-000000000001",
       "name": "Webhook Variant Fixer",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "cloudsuite-varianten-productie"
     },
     {
@@ -24,13 +30,23 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.body) }}",
-        "options": { "response": { "response": { "fullResponse": true, "neverError": true } } }
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
       },
       "id": "a1f0c6c2-0004-4c1e-9a10-000000000004",
       "name": "Cloudsuite PRODUCTIE",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [240, 0]
+      "position": [
+        240,
+        0
+      ]
     },
     {
       "parameters": {
@@ -42,13 +58,38 @@
       "name": "Antwoord naar Variant Fixer",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [480, 0]
+      "position": [
+        480,
+        0
+      ]
     }
   ],
   "connections": {
-    "Webhook Variant Fixer": { "main": [[{ "node": "Cloudsuite PRODUCTIE", "type": "main", "index": 0 }]] },
-    "Cloudsuite PRODUCTIE": { "main": [[{ "node": "Antwoord naar Variant Fixer", "type": "main", "index": 0 }]] }
+    "Webhook Variant Fixer": {
+      "main": [
+        [
+          {
+            "node": "Cloudsuite PRODUCTIE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cloudsuite PRODUCTIE": {
+      "main": [
+        [
+          {
+            "node": "Antwoord naar Variant Fixer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  "settings": { "executionOrder": "v1" },
+  "settings": {
+    "executionOrder": "v1"
+  },
   "pinData": {}
 }

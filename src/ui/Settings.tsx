@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { AnalyzeContext } from '../analyze/detectors';
+import { DEFAULT_N8N_SETTINGS, type N8nSettings, settingsProblems } from '../cloudsuite/client';
 import { DEFAULT_ATTRIBUTE_MAP } from '../fix/attributeMap';
 import type { ExportOptions } from '../fix/buildExport';
 import type { ActieBij, AttributeMap } from '../types';
@@ -11,12 +12,16 @@ interface Props {
   onAttributeMap: (m: AttributeMap) => void;
   exportOptions: ExportOptions;
   onExportOptions: (o: ExportOptions) => void;
+  n8n: N8nSettings;
+  onN8n: (s: N8nSettings) => void;
   onClearStatus: () => void;
 }
 
 const ACTIES: ActieBij[] = ['PIM-data', 'Cloudsuite', 'Controleren', 'Integratie', 'Productfeed'];
 
-export function Settings({ ctx, attributeMap, onAttributeMap, exportOptions, onExportOptions, onClearStatus }: Props) {
+export function Settings({ ctx, attributeMap, onAttributeMap, exportOptions, onExportOptions, n8n, onN8n, onClearStatus }: Props) {
+  const [showValue, setShowValue] = useState(false);
+  const n8nProblems = settingsProblems(n8n);
   const [newKey, setNewKey] = useState('');
   const [keyFilter, setKeyFilter] = useState('');
   const entries = Object.entries(attributeMap);
@@ -150,6 +155,54 @@ export function Settings({ ctx, attributeMap, onAttributeMap, exportOptions, onE
         {opt('onlyChangedColumns', 'Alleen gewijzigde kolommen exporteren', '<ID> + de gewijzigde kolommen, alleen gewijzigde rijen. Voor als de STEP-import geen ongewijzigde kolommen accepteert.')}
         {opt('changesAsSeparateFile', 'Wijzigingen als apart bestand', 'In plaats van een tweede tabblad, voor als de STEP-import geen tweede tabblad accepteert.')}
         {opt('alsoCsv', 'Ook als CSV exporteren', 'Scheidingsteken ;, UTF-8 met BOM, alle velden tussen aanhalingstekens (gelijk aan het bronformaat).')}
+      </div>
+
+      <div className="card n8n">
+        <h2>Cloudsuite via n8n</h2>
+        <p className="muted small">
+          De knop ⚡Naar Cloudsuite productie sturen stuurt de variant vanuit deze browser naar de n8n-webhook. Vul de login in
+          die de Webhook-node in n8n controleert. Deze gegevens blijven alleen in deze browser; op een andere computer vul je ze
+          opnieuw in.
+        </p>
+        <label className="block">
+          Webhook-URL (Production URL)
+          <input type="url" value={n8n.webhookUrl} onChange={(e) => onN8n({ ...n8n, webhookUrl: e.target.value })} />
+        </label>
+        <label className="block">
+          Headernaam
+          <input value={n8n.authHeader} onChange={(e) => onN8n({ ...n8n, authHeader: e.target.value })} />
+          <span className="muted small">
+            Header Auth: de <em>Name</em> uit de credential. Basic Auth of JWT: <code>Authorization</code>.
+          </span>
+        </label>
+        <label className="block">
+          Waarde
+          <span className="inline">
+            <input
+              type={showValue ? 'text' : 'password'}
+              autoComplete="off"
+              value={n8n.authValue}
+              onChange={(e) => onN8n({ ...n8n, authValue: e.target.value })}
+            />
+            <button type="button" onClick={() => setShowValue((v) => !v)}>
+              {showValue ? 'Verbergen' : 'Tonen'}
+            </button>
+          </span>
+          <span className="muted small">
+            Header Auth: de <em>Value</em> uit de credential. Basic Auth: <code>Basic </code> + base64 van{' '}
+            <code>gebruiker:wachtwoord</code> (in de browserconsole: <code>btoa('gebruiker:wachtwoord')</code>). JWT:{' '}
+            <code>Bearer </code> + token.
+          </span>
+        </label>
+        <p className="small">
+          {n8nProblems.length ? <span className="warnText">{n8nProblems.join(' ')}</span> : <span className="okText">Klaar om te versturen.</span>}
+        </p>
+        <p className="muted small">
+          In n8n moet op de Webhook-node bij <em>Options → Allowed Origins (CORS)</em> staan: <code>{location.origin}</code>
+        </p>
+        <button onClick={() => confirm('n8n-instellingen wissen (ook de login)?') && onN8n(DEFAULT_N8N_SETTINGS)}>
+          n8n-instellingen wissen
+        </button>
       </div>
 
       <div className="card">

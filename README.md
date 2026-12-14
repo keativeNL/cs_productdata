@@ -89,36 +89,28 @@ variant onthoudt de browser alleen wanneer hij naar welke omgeving ging en de HT
 
 De app stuurt alleen naar **productie**, via n8n. Knop: **⚡Naar Cloudsuite productie sturen**.
 
-Route: app → Netlify Function `/api/cloudsuite` (`netlify/functions/cloudsuite.mts` → `src/cloudsuite/proxy.ts`) →
-n8n-webhook `https://wiltecgroep.app.n8n.cloud/webhook/cloudsuite-varianten-productie` → Cloudsuite. De
-Cloudsuite-sleutel staat alleen in n8n.
+Route: browser → n8n-webhook (standaard `https://wiltecgroep.app.n8n.cloud/webhook/cloudsuite-varianten-productie`)
+→ Cloudsuite. Er zit geen Netlify Function tussen: de Netlify-teamlogin laat geen POST/PUT naar een function door.
+n8n controleert zelf de login; de Cloudsuite-sleutel staat alleen in n8n.
 
-- De function doet een `POST` met als body precies de JSON uit het tekstvak (de Cloudsuite-body met `key`, `name`,
-  `products`, `attributes`, `origin`, …). `key` en `origin` worden altijd gezet.
-- Antwoordt de workflow met `{ "status": <HTTP-status van Cloudsuite>, "response": <antwoord van Cloudsuite> }`, dan
-  toont de app of Cloudsuite het accepteerde. Antwoordt n8n iets anders, dan meldt de app alleen dat n8n het bericht
-  ontving.
-- Voorbeeldworkflow: `n8n/variant-fixer-workflow.json` (Webhook → HTTP Request PUT → Respond to Webhook).
+Instellen:
 
-Optioneel in Netlify (*Project configuration → Environment variables*):
+1. **n8n, Webhook-node**
+   - *Authentication*: Header Auth, Basic Auth of JWT.
+   - *Options → Allowed Origins (CORS)*: `https://variant-fixer.netlify.app`. Zonder dit blokkeert de browser het antwoord.
+   - Workflow op **Active**; gebruik de Production URL (`/webhook/…`, niet `/webhook-test/…`).
+2. **App, Instellingen → Cloudsuite via n8n**: webhook-URL, headernaam en waarde.
+   - Header Auth: *Name* en *Value* uit de credential.
+   - Basic Auth: `Authorization` en `Basic ` + base64 van `gebruiker:wachtwoord`.
+   - JWT: `Authorization` en `Bearer <token>`.
 
-| Variabele | Waarde |
-|---|---|
-| `N8N_PROD_WEBHOOK` | andere webhook-URL dan de standaard |
-| `N8N_WEBHOOK_SECRET` | geheime waarde; wordt meegestuurd in header `X-Variant-Fixer-Key`. Zet in n8n op de Webhook-node *Authentication → Header Auth* met dezelfde waarde. Sterk aanbevolen: de webhook-URL staat in deze (openbare) repo. |
-| `CLOUDSUITE_ORIGIN` | standaard `wiltec` |
+   Deze gegevens staan alleen in de localStorage van die browser, per computer opnieuw invullen. Iedereen die de app in
+   die browser gebruikt, kan ermee versturen.
 
-### Rechtstreeks (zonder n8n)
-
-| Variabele | Voorbeeld |
-|---|---|
-| `CLOUDSUITE_TEST_URL` | `https://<testshop-domein>` (zonder `/api`) |
-| `CLOUDSUITE_TEST_AUTH` | volledige waarde van de auth-header, bijv. `Token abc123` of `Basic …` |
-| `CLOUDSUITE_PROD_URL`, `CLOUDSUITE_PROD_AUTH` | idem voor productie; leeg laten = productie uit |
-| `CLOUDSUITE_AUTH_HEADER` | optioneel, naam van de header (standaard `Authorization`) |
-
-Na het wijzigen van variabelen opnieuw deployen. Lokaal (`npm run dev`) werkt versturen niet; gebruik daarvoor
-`netlify dev`. De site staat achter de Netlify-teamlogin.
+Wat er verstuurd wordt: een `POST` met als body precies de JSON uit het tekstvak (de Cloudsuite-body met `key`, `name`,
+`products`, `attributes`, `origin`, …). Antwoordt de workflow met `{ "status": <HTTP-status van Cloudsuite>,
+"response": <antwoord van Cloudsuite> }`, dan toont de app of Cloudsuite het accepteerde; anders alleen dat n8n het
+bericht ontving. Voorbeeldworkflow: `n8n/variant-fixer-workflow.json` (Webhook → HTTP Request PUT → Respond to Webhook).
 
 Let op: pas ook de PIM aan via de export, anders zet de volgende integratierun de oude waarden terug.
 

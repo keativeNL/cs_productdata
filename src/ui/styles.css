@@ -167,3 +167,7 @@ details summary { cursor: pointer; color: var(--muted); margin-top: 6px; }
 .cloudsuite .payload h3 { font-size: 15px; margin: 0 0 8px; }
 .cloudsuite textarea.json { min-height: 160px; }
 .cloudsuite pre.json { max-height: 320px; overflow: auto; color: var(--text); font-weight: 400; }
+.n8n label.block { display: block; margin: 10px 0; }
+.n8n label.block input { display: block; width: 100%; max-width: 640px; margin: 4px 0; }
+.n8n .inline { display: flex; gap: 8px; max-width: 640px; }
+.n8n .inline input { flex: 1; }
