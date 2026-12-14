@@ -7,7 +7,8 @@
  * Via n8n (de Cloudsuite-sleutel staat dan alleen in n8n). De function POST de variant-JSON (de API-body) ongewijzigd:
  *   N8N_PROD_WEBHOOK      standaard DEFAULT_PROD_WEBHOOK hieronder
  *   N8N_TEST_WEBHOOK      optioneel
- *   N8N_WEBHOOK_SECRET    optioneel; zo ja, meegestuurd in header X-Variant-Fixer-Key
+ *   N8N_WEBHOOK_SECRET    optioneel; de waarde van de auth-header die de n8n-webhook verwacht
+ *   N8N_WEBHOOK_AUTH_HEADER  naam van die header (standaard X-Variant-Fixer-Key; bij Basic Auth of JWT: Authorization)
  *
  * Rechtstreeks naar Cloudsuite:
  *   CLOUDSUITE_TEST_URL   basis-URL, bijv. https://<shop>.test.cloudsuite.com
@@ -42,13 +43,13 @@ const json = (status: number, data: unknown) =>
 
 export const DEFAULT_PROD_WEBHOOK = 'https://wiltecgroep.app.n8n.cloud/webhook/cloudsuite-varianten-productie';
 
-type Config = { mode: 'n8n'; webhook: string; secret?: string } | { mode: 'direct'; url: string; auth: string };
+type Config = { mode: 'n8n'; webhook: string; secret?: string; header: string } | { mode: 'direct'; url: string; auth: string };
 
 function config(env: Env, name: EnvName): Config | undefined {
   const p = ENVS[name];
   const webhook = env[`N8N_${p}_WEBHOOK`]?.trim() || (name === 'productie' ? DEFAULT_PROD_WEBHOOK : undefined);
   const secret = env.N8N_WEBHOOK_SECRET?.trim() || undefined;
-  if (webhook) return { mode: 'n8n', webhook, secret };
+  if (webhook) return { mode: 'n8n', webhook, secret, header: env.N8N_WEBHOOK_AUTH_HEADER?.trim() || 'X-Variant-Fixer-Key' };
   const url = env[`CLOUDSUITE_${p}_URL`]?.trim().replace(/\/+$/, '');
   const auth = env[`CLOUDSUITE_${p}_AUTH`]?.trim();
   return url && auth ? { mode: 'direct', url, auth } : undefined;
@@ -109,7 +110,7 @@ export async function handleProxy(req: Request, env: Env, fetchFn: FetchFn = fet
         headers: {
           'content-type': 'application/json',
           accept: 'application/json',
-          ...(cfg.secret ? { 'X-Variant-Fixer-Key': cfg.secret } : {}),
+          ...(cfg.secret ? { [cfg.header]: cfg.secret } : {}),
         },
         body: JSON.stringify(body),
       });
@@ -119,7 +120,15 @@ export async function handleProxy(req: Request, env: Env, fetchFn: FetchFn = fet
     const data = await readJson(res);
     if (!res.ok) {
       const detail = typeof data === 'string' ? data.slice(0, 300) : JSON.stringify(data)?.slice(0, 300);
-      return json(502, { error: `n8n weigerde of faalde (HTTP ${res.status}): ${detail}` });
+      const hint =
+        res.status === 401 || res.status === 403
+          ? cfg.secret
+            ? ' Controleer N8N_WEBHOOK_AUTH_HEADER en N8N_WEBHOOK_SECRET in Netlify tegen de credential in n8n.'
+            : ' De webhook vraagt om authenticatie: stel N8N_WEBHOOK_AUTH_HEADER en N8N_WEBHOOK_SECRET in Netlify in.'
+          : res.status === 404
+            ? ' Staat de workflow in n8n op Active?'
+            : '';
+      return json(502, { error: `n8n weigerde of faalde (HTTP ${res.status}): ${detail}${hint}` });
     }
     // Geeft de workflow { status, response } terug (Cloudsuite-status), dan die tonen; anders het n8n-antwoord zelf.
     if (data && typeof data === 'object' && typeof (data as { status?: unknown }).status === 'number') {

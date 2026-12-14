@@ -123,6 +123,18 @@ describe('Cloudsuite proxy', () => {
       expect((init.headers as Record<string, string>)['X-Variant-Fixer-Key']).toBe('n8n-geheim');
     });
 
+    it('eigen headernaam (bijv. Basic Auth) en duidelijke melding bij 403', async () => {
+      const f = vi.fn(async () => new Response('Authorization data is wrong!', { status: 403 }));
+      const e3 = { N8N_WEBHOOK_AUTH_HEADER: 'Authorization', N8N_WEBHOOK_SECRET: 'Basic dTpw' };
+      const r = await handleProxy(put({ env: 'productie', key: 'k', body: {} }), e3, f);
+      const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+      expect((init.headers as Record<string, string>).Authorization).toBe('Basic dTpw');
+      expect(r.status).toBe(502);
+      expect((await r.json()).error).toContain('N8N_WEBHOOK_AUTH_HEADER');
+      const r2 = await handleProxy(put({ env: 'productie', key: 'k', body: {} }), {}, f);
+      expect((await r2.json()).error).toContain('vraagt om authenticatie');
+    });
+
     it('antwoord zonder Cloudsuite-status: alleen ontvangen door n8n', async () => {
       const f = vi.fn(async () => new Response('{"message":"Workflow was started"}', { status: 200 }));
       const d = await (await handleProxy(put({ env: 'productie', key: 'k', body: {} }), {}, f)).json();

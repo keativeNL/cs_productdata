@@ -105,7 +105,8 @@ Optioneel in Netlify (*Project configuration → Environment variables*):
 | Variabele | Waarde |
 |---|---|
 | `N8N_PROD_WEBHOOK` | andere webhook-URL dan de standaard |
-| `N8N_WEBHOOK_SECRET` | geheime waarde; wordt meegestuurd in header `X-Variant-Fixer-Key`. Zet in n8n op de Webhook-node *Authentication → Header Auth* met dezelfde waarde. Sterk aanbevolen: de webhook-URL staat in deze (openbare) repo. |
+| `N8N_WEBHOOK_AUTH_HEADER` | naam van de header die de webhook controleert. *Header Auth*: de **Name** uit de n8n-credential (standaard `X-Variant-Fixer-Key`). *Basic Auth* of *JWT*: `Authorization` |
+| `N8N_WEBHOOK_SECRET` (secret) | de waarde van die header. *Header Auth*: de **Value** uit de credential. *Basic Auth*: `Basic ` + base64 van `gebruiker:wachtwoord`. *JWT*: `Bearer <token>` |
 | `CLOUDSUITE_ORIGIN` | standaard `wiltec` |
 
 ### Rechtstreeks (zonder n8n)
