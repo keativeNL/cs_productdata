@@ -7,6 +7,15 @@ export interface ModelState {
   decisions: Decisions;
   exported?: boolean;
   d2bMode?: FixOptions['d2bMode'];
+  /** Laatste verzending per variant-key naar Cloudsuite (alleen status, geen productdata). */
+  cloudsuite?: Record<string, SentRecord>;
+}
+
+export interface SentRecord {
+  env: 'test' | 'productie';
+  at: string;
+  status: number;
+  ok: boolean;
 }
 export type ModelStates = Record<string, ModelState>;
 

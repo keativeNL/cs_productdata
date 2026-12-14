@@ -159,3 +159,11 @@ td.new { color: var(--ok); }
 .keylist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-height: 360px; overflow: auto; }
 .key { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; background: #f1f3f6; padding: 2px 8px; border-radius: 6px; }
 details summary { cursor: pointer; color: var(--muted); margin-top: 6px; }
+
+/* Cloudsuite versturen */
+.warnText { color: var(--warn); }
+.cloudsuite .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.cloudsuite .payload { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+.cloudsuite .payload h3 { font-size: 15px; margin: 0 0 8px; }
+.cloudsuite textarea.json { min-height: 160px; }
+.cloudsuite pre.json { max-height: 320px; overflow: auto; color: var(--text); font-weight: 400; }

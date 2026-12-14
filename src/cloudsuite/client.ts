@@ -1,0 +1,48 @@
+import type { CloudsuiteEnv, VariantBody } from './payload';
+
+const ENDPOINT = '/api/cloudsuite';
+
+export interface ProxyStatus {
+  origin: string;
+  omgevingen: Record<CloudsuiteEnv, boolean>;
+}
+
+export interface SendResult {
+  status: number;
+  ok: boolean;
+  omgeving: CloudsuiteEnv;
+  path: string;
+  response: unknown;
+}
+
+async function read(res: Response) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { error: text.slice(0, 300) || `HTTP ${res.status}` };
+  }
+}
+
+export async function fetchProxyStatus(): Promise<ProxyStatus> {
+  const res = await fetch(ENDPOINT, { method: 'GET' });
+  const data = await read(res);
+  if (!res.ok || !data.omgevingen)
+    throw new Error(
+      res.status === 404
+        ? 'De Cloudsuite-koppeling is alleen beschikbaar op de Netlify-site (niet in de lokale dev-server).'
+        : (data.error ?? `HTTP ${res.status}`),
+    );
+  return data as ProxyStatus;
+}
+
+export async function sendVariant(env: CloudsuiteEnv, body: VariantBody): Promise<SendResult> {
+  const res = await fetch(ENDPOINT, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ env, key: body.key, body }),
+  });
+  const data = await read(res);
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data as SendResult;
+}

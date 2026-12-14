@@ -68,7 +68,7 @@ export function App() {
             Instellingen
           </button>
         </nav>
-        <div className="privacy">Alles blijft in deze browser</div>
+        <div className="privacy" title="Alleen een variant die u zelf naar Cloudsuite stuurt, verlaat de browser.">Data blijft in deze browser</div>
       </header>
       <main>
         {current && ctx ? (
