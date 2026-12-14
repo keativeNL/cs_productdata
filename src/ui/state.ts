@@ -6,6 +6,8 @@ import type { Analysis } from '../types';
 export interface ModelState {
   decisions: Decisions;
   exported?: boolean;
+  /** Handmatig gemarkeerd als aangepast in de PIM (ISO-datum/tijd). */
+  pimAangepast?: string;
   d2bMode?: FixOptions['d2bMode'];
   /** Laatste verzending per variant-key naar Cloudsuite (alleen status, geen productdata). */
   cloudsuite?: Record<string, SentRecord>;
@@ -19,10 +21,11 @@ export interface SentRecord {
 }
 export type ModelStates = Record<string, ModelState>;
 
-export type Status = 'open' | 'voorstel geaccepteerd' | 'geëxporteerd';
-export const STATUSES: Status[] = ['open', 'voorstel geaccepteerd', 'geëxporteerd'];
+export type Status = 'open' | 'voorstel geaccepteerd' | 'geëxporteerd' | 'aangepast in PIM';
+export const STATUSES: Status[] = ['open', 'voorstel geaccepteerd', 'geëxporteerd', 'aangepast in PIM'];
 
 export function statusOf(ms: ModelState | undefined, proposals: Proposal[]): Status {
+  if (ms?.pimAangepast) return 'aangepast in PIM';
   if (ms?.exported) return 'geëxporteerd';
   if (proposals.some((p) => p.status === 'geaccepteerd')) return 'voorstel geaccepteerd';
   return 'open';
