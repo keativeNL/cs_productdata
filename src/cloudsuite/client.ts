@@ -13,6 +13,8 @@ export interface SendResult {
   ok: boolean;
   omgeving: CloudsuiteEnv;
   via?: 'n8n' | 'direct';
+  /** n8n gaf geen Cloudsuite-status terug: alleen bekend dat n8n het bericht ontving. */
+  alleenN8n?: boolean;
   path: string;
   response: unknown;
 }
