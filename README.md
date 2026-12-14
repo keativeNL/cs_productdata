@@ -19,7 +19,7 @@ npm install
 npm run dev
 ```
 
-Open daarna de URL die in de terminal verschijnt, upload de PIM-export (`CS_Varianten-*.csv`) en plak of upload de foutlog.
+Open daarna de URL die in de terminal verschijnt, upload de PIM-export (`CS_Varianten-*.csv`) en plak of upload de foutlog. Tekstbestanden uit Kladblok werken in elke codering (UTF-8, ANSI of Unicode); de app herkent dat zelf.
 
 Overige commando's:
 

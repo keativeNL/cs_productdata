@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { COL } from '../columns';
 import { type ErrorLogResult, parseErrorLog, sheetRowsToLogText } from '../parse/errorLog';
+import { decodeText } from '../parse/encoding';
 import type { Analysis, SourceData } from '../types';
 import { nl } from './format';
 import type { WorkerOut } from './parse.worker';
@@ -95,7 +96,7 @@ export function Upload({ src, log, analyses, onSource, onLog, onContinue }: Prop
         setLogText(text);
         applyLog(text);
       } else {
-        const text = await file.text();
+        const { text } = decodeText(await file.arrayBuffer());
         setLogText(text);
         applyLog(text);
       }
@@ -126,8 +127,8 @@ export function Upload({ src, log, analyses, onSource, onLog, onContinue }: Prop
           <h2>PIM-export</h2>
           <DropZone
             label="Sleep CS_Varianten-*.csv hierheen"
-            hint="of klik om te kiezen (CSV met ;, UTF-8)"
-            accept=".csv,text/csv"
+            hint="of klik om te kiezen (.csv of .txt met ;)"
+            accept=".csv,.txt,text/csv,text/plain"
             onFile={loadSource}
             done={!!src}
           />
@@ -168,8 +169,8 @@ export function Upload({ src, log, analyses, onSource, onLog, onContinue }: Prop
           <h2>Foutlog</h2>
           <DropZone
             label="Sleep de foutlog hierheen"
-            hint=".txt, .csv of .xlsx"
-            accept=".txt,.csv,.tsv,.xlsx,.xls"
+            hint=".txt (ook uit Kladblok), .csv of .xlsx"
+            accept=".txt,.log,.csv,.tsv,.xlsx,.xls,text/plain"
             onFile={loadLogFile}
             done={!!log}
           />
