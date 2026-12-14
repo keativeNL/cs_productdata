@@ -4,10 +4,10 @@
  *
  * Twee manieren, per omgeving (TEST / PROD). n8n heeft voorrang als die is ingesteld.
  *
- * Via n8n (de Cloudsuite-sleutel staat dan alleen in n8n):
- *   N8N_TEST_WEBHOOK      URL van de n8n-webhook, bijv. https://n8n.example.nl/webhook/variant-fixer
- *   N8N_PROD_WEBHOOK      idem voor productie (mag dezelfde URL zijn; n8n kiest op "omgeving")
- *   N8N_WEBHOOK_SECRET    geheime waarde, meegestuurd in header X-Variant-Fixer-Key
+ * Via n8n (de Cloudsuite-sleutel staat dan alleen in n8n). De function POST de variant-JSON (de API-body) ongewijzigd:
+ *   N8N_PROD_WEBHOOK      standaard DEFAULT_PROD_WEBHOOK hieronder
+ *   N8N_TEST_WEBHOOK      optioneel
+ *   N8N_WEBHOOK_SECRET    optioneel; zo ja, meegestuurd in header X-Variant-Fixer-Key
  *
  * Rechtstreeks naar Cloudsuite:
  *   CLOUDSUITE_TEST_URL   basis-URL, bijv. https://<shop>.test.cloudsuite.com
@@ -40,13 +40,15 @@ const ALLOWED_FIELDS = new Set([
 const json = (status: number, data: unknown) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
 
-type Config = { mode: 'n8n'; webhook: string; secret: string } | { mode: 'direct'; url: string; auth: string };
+export const DEFAULT_PROD_WEBHOOK = 'https://wiltecgroep.app.n8n.cloud/webhook/cloudsuite-varianten-productie';
+
+type Config = { mode: 'n8n'; webhook: string; secret?: string } | { mode: 'direct'; url: string; auth: string };
 
 function config(env: Env, name: EnvName): Config | undefined {
   const p = ENVS[name];
-  const webhook = env[`N8N_${p}_WEBHOOK`]?.trim();
-  const secret = env.N8N_WEBHOOK_SECRET?.trim();
-  if (webhook && secret) return { mode: 'n8n', webhook, secret };
+  const webhook = env[`N8N_${p}_WEBHOOK`]?.trim() || (name === 'productie' ? DEFAULT_PROD_WEBHOOK : undefined);
+  const secret = env.N8N_WEBHOOK_SECRET?.trim() || undefined;
+  if (webhook) return { mode: 'n8n', webhook, secret };
   const url = env[`CLOUDSUITE_${p}_URL`]?.trim().replace(/\/+$/, '');
   const auth = env[`CLOUDSUITE_${p}_AUTH`]?.trim();
   return url && auth ? { mode: 'direct', url, auth } : undefined;
@@ -104,19 +106,27 @@ export async function handleProxy(req: Request, env: Env, fetchFn: FetchFn = fet
     try {
       res = await fetchFn(cfg.webhook, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json', 'X-Variant-Fixer-Key': cfg.secret },
-        body: JSON.stringify({ omgeving: envName, origin, key, body }),
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json',
+          ...(cfg.secret ? { 'X-Variant-Fixer-Key': cfg.secret } : {}),
+        },
+        body: JSON.stringify(body),
       });
     } catch (e) {
       return json(502, { error: `n8n niet bereikbaar: ${(e as Error).message}` });
     }
     const data = await readJson(res);
-    if (!res.ok || !data || typeof data !== 'object' || typeof (data as { status?: unknown }).status !== 'number') {
+    if (!res.ok) {
       const detail = typeof data === 'string' ? data.slice(0, 300) : JSON.stringify(data)?.slice(0, 300);
-      return json(502, { error: `n8n gaf geen bruikbaar antwoord (HTTP ${res.status}): ${detail}` });
+      return json(502, { error: `n8n weigerde of faalde (HTTP ${res.status}): ${detail}` });
     }
-    const d = data as { status: number; response?: unknown };
-    return json(200, { status: d.status, ok: d.status >= 200 && d.status < 300, omgeving: envName, via: 'n8n', path, response: d.response ?? null });
+    // Geeft de workflow { status, response } terug (Cloudsuite-status), dan die tonen; anders het n8n-antwoord zelf.
+    if (data && typeof data === 'object' && typeof (data as { status?: unknown }).status === 'number') {
+      const d = data as { status: number; response?: unknown };
+      return json(200, { status: d.status, ok: d.status >= 200 && d.status < 300, omgeving: envName, via: 'n8n', path, response: d.response ?? null });
+    }
+    return json(200, { status: res.status, ok: true, omgeving: envName, via: 'n8n', alleenN8n: true, path, response: data });
   }
 
   const url = `${cfg.url}/api/origin/${encodeURIComponent(origin)}/productvariant/${encodeURIComponent(key)}/`;

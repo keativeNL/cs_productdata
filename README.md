@@ -87,34 +87,26 @@ Hoe de body wordt gevuld:
 De body is voor versturen aan te passen en wordt eerst gecontroleerd. Het antwoord van Cloudsuite komt in beeld. Per
 variant onthoudt de browser alleen wanneer hij naar welke omgeving ging en de HTTP-status.
 
-De API-sleutel staat nooit in de browser. De app roept `/api/cloudsuite` aan, een Netlify Function
-(`netlify/functions/cloudsuite.mts` → `src/cloudsuite/proxy.ts`). Die stuurt per omgeving door naar **n8n** (aanbevolen)
-of rechtstreeks naar Cloudsuite. Is voor een omgeving een n8n-webhook ingesteld, dan gaat het via n8n.
+De app stuurt alleen naar **productie**, via n8n. Knop: **⚡Naar Cloudsuite productie sturen**.
 
-### Via n8n
+Route: app → Netlify Function `/api/cloudsuite` (`netlify/functions/cloudsuite.mts` → `src/cloudsuite/proxy.ts`) →
+n8n-webhook `https://wiltecgroep.app.n8n.cloud/webhook/cloudsuite-varianten-productie` → Cloudsuite. De
+Cloudsuite-sleutel staat alleen in n8n.
 
-Netlify → n8n → Cloudsuite. De Cloudsuite-sleutel staat dan alleen in n8n.
+- De function doet een `POST` met als body precies de JSON uit het tekstvak (de Cloudsuite-body met `key`, `name`,
+  `products`, `attributes`, `origin`, …). `key` en `origin` worden altijd gezet.
+- Antwoordt de workflow met `{ "status": <HTTP-status van Cloudsuite>, "response": <antwoord van Cloudsuite> }`, dan
+  toont de app of Cloudsuite het accepteerde. Antwoordt n8n iets anders, dan meldt de app alleen dat n8n het bericht
+  ontving.
+- Voorbeeldworkflow: `n8n/variant-fixer-workflow.json` (Webhook → HTTP Request PUT → Respond to Webhook).
 
-1. Importeer `n8n/variant-fixer-workflow.json` in n8n (*Workflows → Import from file*).
-2. Maak twee credentials van het type **Header Auth**:
-   - *Variant Fixer*: name `X-Variant-Fixer-Key`, value een lange willekeurige geheime waarde. Koppel aan de node
-     **Webhook Variant Fixer**.
-   - *Cloudsuite*: name `Authorization` (of wat Cloudsuite vraagt), value bijv. `Token …`. Koppel aan
-     **Cloudsuite TEST** en **Cloudsuite PRODUCTIE** (aparte credentials per omgeving kan ook).
-3. Vervang in die twee nodes `VUL-HIER-HET-TESTDOMEIN-IN` / `VUL-HIER-HET-PRODUCTIEDOMEIN-IN` door het domein.
-4. Activeer de workflow en kopieer de **Production URL** van de webhook (niet de Test URL).
-5. In Netlify (*Project configuration → Environment variables*):
+Optioneel in Netlify (*Project configuration → Environment variables*):
 
 | Variabele | Waarde |
 |---|---|
-| `N8N_TEST_WEBHOOK` | de Production URL van de webhook |
-| `N8N_PROD_WEBHOOK` | dezelfde URL; leeg laten = productie uit |
-| `N8N_WEBHOOK_SECRET` | dezelfde geheime waarde als in de credential *Variant Fixer* (als *secret*) |
-| `CLOUDSUITE_ORIGIN` | optioneel, standaard `wiltec` |
-
-De function stuurt `{ omgeving, origin, key, body }` met header `X-Variant-Fixer-Key`. n8n kiest op `omgeving` de juiste
-Cloudsuite-node en antwoordt `{ status, response }` met de HTTP-status en het antwoord van Cloudsuite.
-Getest met n8n 1.123 tegen een nagebootste Cloudsuite.
+| `N8N_PROD_WEBHOOK` | andere webhook-URL dan de standaard |
+| `N8N_WEBHOOK_SECRET` | geheime waarde; wordt meegestuurd in header `X-Variant-Fixer-Key`. Zet in n8n op de Webhook-node *Authentication → Header Auth* met dezelfde waarde. Sterk aanbevolen: de webhook-URL staat in deze (openbare) repo. |
+| `CLOUDSUITE_ORIGIN` | standaard `wiltec` |
 
 ### Rechtstreeks (zonder n8n)
 
