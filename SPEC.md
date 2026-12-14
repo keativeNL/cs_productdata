@@ -12,7 +12,7 @@ Een lokale webapp die de dagelijkse foutlog van de Cloudsuite-variantintegratie 
 - Een bulk-download van alle geaccepteerde correcties in één bestand.
 
 **Niet:**
-- Geen directe koppeling met Cloudsuite of STEP (alleen bestanden in en uit).
+- Geen koppeling met STEP (alleen bestanden in en uit). Uitzondering (later toegevoegd): één gecorrigeerde variant kan op verzoek naar de Cloudsuite Product Variant API worden gestuurd, zie README "Naar Cloudsuite sturen".
 - Geen correcties voor fouten die niet in PIM-data zitten (integratie, productfeed). Die worden wel uitgelegd en gemarkeerd.
 
 ## 2. Techniek

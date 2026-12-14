@@ -3,10 +3,12 @@ import type { AnalyzeContext } from '../analyze/detectors';
 import { itemsOf } from '../analyze/detectors';
 import { countBy, prefixOf, sortedGroups, tval, val } from '../analyze/items';
 import { COL } from '../columns';
+import { buildVariantPayloads } from '../cloudsuite/payload';
 import { buildMissingKeysExport, buildPimExport, type ExportOptions } from '../fix/buildExport';
 import { recheck } from '../fix/recheck';
 import { type DecisionStatus, type Proposal, applyAccepted } from '../fix/rules';
 import type { Analysis } from '../types';
+import { CloudsuiteSend } from './CloudsuiteSend';
 import { downloadFiles } from './download';
 import { ActieBadge, ErnstBadge, Show, nl } from './format';
 import { type ModelState, collectExport } from './state';
@@ -62,6 +64,7 @@ export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOpt
   const corrected = useMemo(() => applyAccepted(ctx, proposals), [ctx, proposals]);
   const re = useMemo(() => recheck(ctx, a, corrected), [ctx, a, corrected]);
   const accepted = proposals.filter((p) => p.status === 'geaccepteerd');
+  const payloads = useMemo(() => buildVariantPayloads(ctx, a, corrected), [ctx, a, corrected]);
 
   const setDecision = (key: string, status: DecisionStatus) =>
     onUpdate((ms) => ({ ...ms, exported: false, decisions: { ...ms.decisions, [key]: { ...ms.decisions[key], status } } }));
@@ -377,6 +380,15 @@ export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOpt
             ))}
           </ul>
         </div>
+      )}
+
+      {a.match.rows.length > 0 && (
+        <CloudsuiteSend
+          payloads={payloads}
+          recheckOk={re.ok}
+          sent={modelState?.cloudsuite}
+          onSent={(key, rec) => onUpdate((ms) => ({ ...ms, cloudsuite: { ...ms.cloudsuite, [key]: rec } }))}
+        />
       )}
     </section>
   );

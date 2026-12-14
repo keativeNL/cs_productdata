@@ -64,6 +64,46 @@ Zolang PIM-beheer de punten uit §6.2 niet heeft ingevuld, gaat de app hiervan u
 - Alleen geaccepteerde voorstellen gaan in de export. "Na correctie" draait de conflictchecks opnieuw op de gecorrigeerde data.
 - In localStorage staan alleen beslissingen, status per Model en instellingen, nooit productdata.
 
+## Naar Cloudsuite sturen
+
+In het foutdetail staat onderaan **Naar Cloudsuite sturen**. Daar maakt de app per (gecorrigeerd) Model de body voor
+`PUT /api/origin/{origin}/productvariant/{key}/` en stuurt die na bevestiging naar Cloudsuite. Een PUT maakt de variant
+aan als hij nog niet bestaat.
+
+Hoe de body wordt gevuld:
+
+| API-veld | Bron |
+|---|---|
+| `key` | Model (na correctie; na een split één call per nieuw Model) |
+| `name` | Cloudsuite Variant Naam, leeg → Model (meest voorkomende waarde) |
+| `active` | `true` |
+| `filter` | Filters `Ja` → `true`, `Nee` → `false`; bij `Nee` mét attributen weggelaten (Cloudsuite zet hem dan op `true`) |
+| `overrule_product_name` | `true` bij `group_by_variant` met een naam, anders `false` |
+| `group_by` | Group by, leeg → `group_by_attributes` |
+| `products` | `<ID>` van items met Active = Ja, niet geblokkeerd, niet inactief, en niet als ontbrekend in de foutlog; volgorde van de export |
+| `attributes` | Attributen in volgorde (`sequence` 0, 1, …); `unique_search` = Unique Search `Ja` op alle attributen |
+| `origin` | altijd de ingestelde origin (standaard `wiltec`) |
+
+De body is voor versturen aan te passen en wordt eerst gecontroleerd. Het antwoord van Cloudsuite komt in beeld. Per
+variant onthoudt de browser alleen wanneer hij naar welke omgeving ging en de HTTP-status.
+
+De API-sleutel staat nooit in de browser. De app roept `/api/cloudsuite` aan, een Netlify Function
+(`netlify/functions/cloudsuite.mts` → `src/cloudsuite/proxy.ts`) die de sleutel toevoegt. Stel in Netlify in bij
+**Project configuration → Environment variables** (de sleutels als *secret*):
+
+| Variabele | Voorbeeld |
+|---|---|
+| `CLOUDSUITE_TEST_URL` | `https://<testshop-domein>` (zonder `/api`) |
+| `CLOUDSUITE_TEST_AUTH` | volledige waarde van de auth-header, bijv. `Token abc123` of `Basic …` |
+| `CLOUDSUITE_PROD_URL`, `CLOUDSUITE_PROD_AUTH` | idem voor productie; leeg laten = productie uit |
+| `CLOUDSUITE_AUTH_HEADER` | optioneel, naam van de header (standaard `Authorization`) |
+| `CLOUDSUITE_ORIGIN` | optioneel, standaard `wiltec` |
+
+Na het wijzigen van variabelen opnieuw deployen. Lokaal (`npm run dev`) werkt versturen niet; gebruik daarvoor
+`netlify dev`. De site staat achter de Netlify-teamlogin, dus ook de function is niet openbaar bereikbaar.
+
+Let op: pas ook de PIM aan via de export, anders zet de volgende integratierun de oude waarden terug.
+
 ## Data
 
 Echte PIM-exports en foutlogs horen **niet** in deze repo: `.gitignore` sluit `*.csv`, `*.xlsx`, `*.txt` en `data/` uit. De app verwerkt alles in de browser, er gaat geen data naar een server.
