@@ -6,7 +6,7 @@ export interface SourceData {
   fileName?: string;
   exportDate?: string;
   /** Optionele extra kolommen die herkend zijn (§6.1). */
-  extraCols: { parent?: string; erp?: string; klant?: string };
+  extraCols: { parent?: string; erp?: string; klant?: string; name?: string };
   warnings: string[];
   /** Herkend scheidingsteken van de bron (voor de CSV-export). */
   delimiter?: string;

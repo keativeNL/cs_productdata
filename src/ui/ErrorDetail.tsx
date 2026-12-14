@@ -53,15 +53,24 @@ export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOpt
     if (a.shared.level) a.shared.clusters.forEach((cl, i) => cl.rows.forEach((r) => m.set(r, i)));
     return m;
   }, [a]);
+  // <Parent ID> en <Name> uit nieuwere exports, direct na de prefix; Name verschilt per item, dus niet markeren.
+  const itemCols = useMemo(() => {
+    const extra: [string, string][] = [];
+    if (c.extraCols.parent) extra.push([c.extraCols.parent, 'Parent ID']);
+    if (c.extraCols.name) extra.push([c.extraCols.name, 'Name']);
+    return [...extra, ...ITEM_COLS];
+  }, [c]);
+  const noHighlight = c.extraCols.name;
   const majority = useMemo(() => {
     // Alleen markeren als er een duidelijke meerderheid is (geen gelijkspel).
     const m: Record<string, string | undefined> = {};
-    for (const [h] of ITEM_COLS) {
+    for (const [h] of itemCols) {
+      if (h === noHighlight) continue;
       const g = sortedGroups(countBy(items, (it) => val(c, it, h)));
       m[h] = g.length === 1 || (g.length > 1 && g[0][1].length > g[1][1].length) ? g[0][0] : undefined;
     }
     return m;
-  }, [items, c]);
+  }, [items, c, itemCols, noHighlight]);
   const missingKeys = useMemo(() => new Set(a.missing.map((m) => m.key)), [a]);
 
   const corrected = useMemo(() => applyAccepted(ctx, proposals), [ctx, proposals]);
@@ -187,7 +196,7 @@ export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOpt
                 <tr>
                   <th>ID</th>
                   <th>Prefix</th>
-                  {ITEM_COLS.map(([, l]) => (
+                  {itemCols.map(([, l]) => (
                     <th key={l}>{l}</th>
                   ))}
                 </tr>
@@ -203,7 +212,7 @@ export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOpt
                         {missingKeys.has(id) && <span className="badge ernst-fout">niet in Cloudsuite</span>}
                       </td>
                       <td>{prefixOf(id)}</td>
-                      {ITEM_COLS.map(([h]) => {
+                      {itemCols.map(([h]) => {
                         const v = val(c, it, h);
                         const nieuw = corrected.get(it.index)?.[c.colIndex[h]];
                         return (

@@ -26,6 +26,14 @@ describe('parseSourceCsv', () => {
     expect(s.headers).toEqual(['<ID>', 'Model', 'Ouder']);
     expect(s.extraCols.parent).toBe('Ouder');
   });
+  it('herkent <Parent ID> en <Name>, maar niet Cloudsuite Variant Naam als Name', () => {
+    const s = parseSourceCsv(
+      '"<ID>";"<Parent ID>";"<Name>";"Model";"Cloudsuite Variant Naam"\n"custom-item-1";"prd-9";"Werkjas blauw S";"A";"Werkjas"\n',
+    );
+    expect(s.extraCols.parent).toBe('<Parent ID>');
+    expect(s.extraCols.name).toBe('<Name>');
+    expect(s.headers).toContain('<Name>');
+  });
   it('weigert een bestand zonder <ID>/Model', () => {
     expect(() => parseSourceCsv('"a";"b"\n"1";"2"\n')).toThrow(/Verplichte kolommen <ID> en Model niet gevonden/);
   });
