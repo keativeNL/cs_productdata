@@ -1,0 +1,15 @@
+Variant	Oorzaak
+18569 dant	{"group_by":["\"['group_by_attributes', 'group_by_variant']\" is not a valid choice."]}
+10082	{"group_by":["\"['group_by_attributes', 'group_by_variant']\" is not a valid choice."]}
+10539	{"group_by":["\"['group_by_attributes', 'group_by_variant']\" is not a valid choice."]}
+6231	{"name":["Not a valid string."]}
+Norton Ice 80mm	{"overrule_product_name":["Must be a valid boolean."]}
+571	{"name":["Not a valid string."],"overrule_product_name":["Must be a valid boolean."]}
+Wiltec Mengbeker	{"attributes":[{"key":["Attribute with key=Att_Inhoud not found (for origin wiltec)."]},{}]}
+25082-771	{"attributes":[{"key":["Attribute with key=att_cdatandeenhd not found (for origin wiltec)."]}]}
+Dermatril 740	{"name":["Not a valid string."]}
+Tackler Long Women	{"products":[{},{},{},["Product with key=item-390205 not found (for origin wiltec)."],["Product with key=item-390206 not found (for origin wiltec)."]]}
+025934_7.1W12133010	{"products":[["Product with key=custom-item-410001 not found (for origin wiltec)."],["Product with key=custom-item-410002 not found (for origin wiltec)."]]}
+3M 982 CubitronII fiber Ã˜125	{"attributes":[{"key":["Attribute with key=att_Diameter not found (for origin wiltec)."]}]}
+Maskeertape Gold	{"attributes":[{"key":["Attribute with key=att_TapeBreedte\n not found (for origin wiltec)."]}]}
+Onbekend Model	{"foo":["bar"]}
