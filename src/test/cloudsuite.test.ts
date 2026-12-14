@@ -68,7 +68,7 @@ describe('Cloudsuite proxy', () => {
   it('GET toont alleen welke omgevingen zijn ingesteld', async () => {
     const r = await handleProxy(new Request('https://app/api/cloudsuite'), env);
     const d = await r.json();
-    expect(d).toEqual({ origin: 'wiltec', omgevingen: { test: true, productie: false } });
+    expect(d).toEqual({ origin: 'wiltec', omgevingen: { test: true, productie: false }, via: { test: 'direct', productie: null } });
     expect(JSON.stringify(d)).not.toContain('geheim');
   });
 
@@ -97,5 +97,32 @@ describe('Cloudsuite proxy', () => {
     const f = vi.fn(async () => new Response('{"name":["Not a valid string."]}', { status: 400 }));
     const d = await (await handleProxy(put({ env: 'test', key: 'k', body: { name: '' } }), env, f)).json();
     expect(d).toMatchObject({ status: 400, ok: false, response: { name: ['Not a valid string.'] } });
+  });
+
+  describe('via n8n', () => {
+    const n8nEnv = { ...env, N8N_TEST_WEBHOOK: 'https://n8n.example/webhook/variant-fixer', N8N_WEBHOOK_SECRET: 'n8n-geheim' };
+
+    it('n8n heeft voorrang en krijgt omgeving, origin, key en body met de geheime header', async () => {
+      const f = vi.fn(async () => new Response('{"status":201,"response":{"key":"k"}}', { status: 200 }));
+      const d = await (await handleProxy(put({ env: 'test', key: 'k', body: { name: 'N' } }), n8nEnv, f)).json();
+      expect(d).toMatchObject({ status: 201, ok: true, via: 'n8n', response: { key: 'k' } });
+      const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+      expect(url).toBe('https://n8n.example/webhook/variant-fixer');
+      expect(init.method).toBe('POST');
+      expect((init.headers as Record<string, string>)['X-Variant-Fixer-Key']).toBe('n8n-geheim');
+      expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+      expect(JSON.parse(init.body as string)).toEqual({ omgeving: 'test', origin: 'wiltec', key: 'k', body: { name: 'N', key: 'k', origin: 'wiltec' } });
+      const st = await (await handleProxy(new Request('https://app/api/cloudsuite'), n8nEnv)).json();
+      expect(st.via).toEqual({ test: 'n8n', productie: null });
+    });
+
+    it('Cloudsuite-afkeuring via n8n komt door; kapot n8n-antwoord geeft 502', async () => {
+      const ok = vi.fn(async () => new Response('{"status":400,"response":{"name":["Not a valid string."]}}'));
+      expect(await (await handleProxy(put({ env: 'test', key: 'k', body: {} }), n8nEnv, ok)).json()).toMatchObject({ status: 400, ok: false });
+      const bad = vi.fn(async () => new Response('Workflow could not be started!', { status: 500 }));
+      const r = await handleProxy(put({ env: 'test', key: 'k', body: {} }), n8nEnv, bad);
+      expect(r.status).toBe(502);
+      expect((await r.json()).error).toContain('Workflow could not be started');
+    });
   });
 });

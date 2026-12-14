@@ -38,6 +38,7 @@ export function CloudsuiteSend({ payloads, recheckOk, sent, onSent }: Props) {
             <option value="productie">Productie{status && !status.omgevingen.productie ? ' (niet ingesteld)' : ''}</option>
           </select>
         </label>
+        {status?.via?.[env] && <span className="muted small">via {status.via[env] === 'n8n' ? 'n8n' : 'rechtstreeks'}</span>}
         {env === 'productie' && <span className="badText"> Let op: wijzigt de live webshop.</span>}
       </div>
       {!recheckOk && (
@@ -165,7 +166,7 @@ function PayloadCard({
       {result && (
         <div className={result.ok ? 'okText' : 'badText'}>
           <p>
-            Cloudsuite antwoordde HTTP {result.status} {result.ok ? '(geaccepteerd)' : '(afgekeurd)'} op <code>{result.path}</code>
+            Cloudsuite antwoordde{result.via === 'n8n' ? ' (via n8n)' : ''} HTTP {result.status} {result.ok ? '(geaccepteerd)' : '(afgekeurd)'} op <code>{result.path}</code>
           </p>
           <pre className="json">{typeof result.response === 'string' ? result.response : JSON.stringify(result.response, null, 2)}</pre>
         </div>

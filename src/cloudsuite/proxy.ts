@@ -2,7 +2,14 @@
  * Server-side proxy naar de Cloudsuite Product Variant API (draait als Netlify Function).
  * De API-sleutel staat alleen in de omgevingsvariabelen van Netlify en komt nooit in de browser.
  *
- * Omgevingsvariabelen per omgeving (TEST / PROD):
+ * Twee manieren, per omgeving (TEST / PROD). n8n heeft voorrang als die is ingesteld.
+ *
+ * Via n8n (de Cloudsuite-sleutel staat dan alleen in n8n):
+ *   N8N_TEST_WEBHOOK      URL van de n8n-webhook, bijv. https://n8n.example.nl/webhook/variant-fixer
+ *   N8N_PROD_WEBHOOK      idem voor productie (mag dezelfde URL zijn; n8n kiest op "omgeving")
+ *   N8N_WEBHOOK_SECRET    geheime waarde, meegestuurd in header X-Variant-Fixer-Key
+ *
+ * Rechtstreeks naar Cloudsuite:
  *   CLOUDSUITE_TEST_URL   basis-URL, bijv. https://<shop>.test.cloudsuite.com
  *   CLOUDSUITE_TEST_AUTH  volledige waarde van de auth-header, bijv. "Token abc…" of "Basic …"
  *   CLOUDSUITE_PROD_URL / CLOUDSUITE_PROD_AUTH  idem voor productie
@@ -33,12 +40,26 @@ const ALLOWED_FIELDS = new Set([
 const json = (status: number, data: unknown) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
 
-function config(env: Env, name: EnvName) {
+type Config = { mode: 'n8n'; webhook: string; secret: string } | { mode: 'direct'; url: string; auth: string };
+
+function config(env: Env, name: EnvName): Config | undefined {
   const p = ENVS[name];
+  const webhook = env[`N8N_${p}_WEBHOOK`]?.trim();
+  const secret = env.N8N_WEBHOOK_SECRET?.trim();
+  if (webhook && secret) return { mode: 'n8n', webhook, secret };
   const url = env[`CLOUDSUITE_${p}_URL`]?.trim().replace(/\/+$/, '');
   const auth = env[`CLOUDSUITE_${p}_AUTH`]?.trim();
-  return url && auth ? { url, auth } : undefined;
+  return url && auth ? { mode: 'direct', url, auth } : undefined;
 }
+
+const readJson = async (res: Response) => {
+  const text = await res.text();
+  try {
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return text;
+  }
+};
 
 export const originOf = (env: Env) => env.CLOUDSUITE_ORIGIN?.trim() || 'wiltec';
 
@@ -51,6 +72,7 @@ export async function handleProxy(req: Request, env: Env, fetchFn: FetchFn = fet
     return json(200, {
       origin: originOf(env),
       omgevingen: { test: !!config(env, 'test'), productie: !!config(env, 'productie') },
+      via: { test: config(env, 'test')?.mode ?? null, productie: config(env, 'productie')?.mode ?? null },
     });
   }
   if (req.method !== 'PUT') return json(405, { error: 'Alleen PUT is toegestaan.' });
@@ -75,9 +97,30 @@ export async function handleProxy(req: Request, env: Env, fetchFn: FetchFn = fet
 
   const origin = originOf(env);
   const body = { ...(b as Record<string, unknown>), key, origin };
+  const path = `/api/origin/${origin}/productvariant/${key}/`;
+
+  if (cfg.mode === 'n8n') {
+    let res: Response;
+    try {
+      res = await fetchFn(cfg.webhook, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json', 'X-Variant-Fixer-Key': cfg.secret },
+        body: JSON.stringify({ omgeving: envName, origin, key, body }),
+      });
+    } catch (e) {
+      return json(502, { error: `n8n niet bereikbaar: ${(e as Error).message}` });
+    }
+    const data = await readJson(res);
+    if (!res.ok || !data || typeof data !== 'object' || typeof (data as { status?: unknown }).status !== 'number') {
+      const detail = typeof data === 'string' ? data.slice(0, 300) : JSON.stringify(data)?.slice(0, 300);
+      return json(502, { error: `n8n gaf geen bruikbaar antwoord (HTTP ${res.status}): ${detail}` });
+    }
+    const d = data as { status: number; response?: unknown };
+    return json(200, { status: d.status, ok: d.status >= 200 && d.status < 300, omgeving: envName, via: 'n8n', path, response: d.response ?? null });
+  }
+
   const url = `${cfg.url}/api/origin/${encodeURIComponent(origin)}/productvariant/${encodeURIComponent(key)}/`;
   const header = env.CLOUDSUITE_AUTH_HEADER?.trim() || 'Authorization';
-
   let res: Response;
   try {
     res = await fetchFn(url, {
@@ -88,12 +131,6 @@ export async function handleProxy(req: Request, env: Env, fetchFn: FetchFn = fet
   } catch (e) {
     return json(502, { error: `Cloudsuite niet bereikbaar: ${(e as Error).message}` });
   }
-  const text = await res.text();
-  let data: unknown = text;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    /* geen JSON: tekst teruggeven */
-  }
-  return json(200, { status: res.status, ok: res.ok, omgeving: envName, path: `/api/origin/${origin}/productvariant/${key}/`, response: data });
+  const data = await readJson(res);
+  return json(200, { status: res.status, ok: res.ok, omgeving: envName, via: 'direct', path, response: data });
 }
