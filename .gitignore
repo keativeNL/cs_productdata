@@ -1,0 +1,12 @@
+# Echte data nooit committen
+*.csv
+*.xlsx
+*.xls
+*.txt
+data/
+!src/test/fixtures/**
+
+# Node / build
+node_modules/
+dist/
+.env*
