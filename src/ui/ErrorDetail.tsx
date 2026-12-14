@@ -11,7 +11,7 @@ import type { Analysis } from '../types';
 import type { N8nSettings } from '../cloudsuite/client';
 import { CloudsuiteSend } from './CloudsuiteSend';
 import { downloadFiles } from './download';
-import { ActieBadge, ErnstBadge, Show, nl } from './format';
+import { ActieBadge, ErnstBadge, Show, StepLink, nl } from './format';
 import { type ModelState, collectExport } from './state';
 
 interface Props {
@@ -186,7 +186,7 @@ export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOpt
                   return (
                     <tr key={it.index} className={`${cl !== undefined ? `c${cl % 6}` : ''} ${missingKeys.has(id) ? 'missing' : ''}`}>
                       <td className="mono">
-                        {id}
+                        <StepLink id={id} />
                         {missingKeys.has(id) && <span className="badge ernst-fout">niet in Cloudsuite</span>}
                       </td>
                       <td>{prefixOf(id)}</td>
@@ -234,7 +234,7 @@ export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOpt
               {a.missing.map((m) => (
                 <tr key={`${m.position}-${m.key}`}>
                   <td className="num">{m.position + 1}</td>
-                  <td className="mono">{m.key}</td>
+                  <td className="mono">{m.inSource ? <StepLink id={m.key} /> : m.key}</td>
                   <td>{m.inSource ? 'ja' : 'nee'}</td>
                   <td>{m.inModel ? 'ja' : <span className="deviant">nee{m.model ? ` (Model ${m.model})` : ''}</span>}</td>
                   <td>{m.geblokkeerd}</td>
@@ -341,7 +341,9 @@ export function ErrorDetail({ ctx, analysis: a, proposals, modelState, exportOpt
                           <tbody>
                             {p.changes.map((ch, i) => (
                               <tr key={i}>
-                                <td className="mono">{ch.id}</td>
+                                <td className="mono">
+                                  <StepLink id={ch.id} />
+                                </td>
                                 <td>{ch.kolom}</td>
                                 <td className="old">
                                   <Show v={ch.oud} />
