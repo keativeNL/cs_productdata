@@ -26,3 +26,28 @@ export function fixMojibake(s: string): { text: string; fixed: boolean } {
     return { text: s, fixed: false };
   }
 }
+
+export type TextEncodingName = 'utf-8' | 'utf-16le' | 'utf-16be' | 'windows-1252';
+
+/**
+ * Decodeer een bestand zoals Kladblok het kan opslaan: UTF-8 (met of zonder BOM),
+ * "Unicode" (UTF-16 LE/BE met BOM) of "ANSI" (Windows-1252).
+ */
+export function decodeText(buf: ArrayBuffer | Uint8Array): { text: string; encoding: TextEncodingName } {
+  const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  if (b[0] === 0xff && b[1] === 0xfe) return { text: new TextDecoder('utf-16le').decode(b.subarray(2)), encoding: 'utf-16le' };
+  if (b[0] === 0xfe && b[1] === 0xff) return { text: new TextDecoder('utf-16be').decode(b.subarray(2)), encoding: 'utf-16be' };
+  if (b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) return { text: new TextDecoder('utf-8').decode(b.subarray(3)), encoding: 'utf-8' };
+  // UTF-16 zonder BOM: veel nulbytes op oneven (LE) of even (BE) posities.
+  const n = Math.min(b.length, 4000);
+  let zeroOdd = 0;
+  let zeroEven = 0;
+  for (let i = 0; i < n; i++) if (b[i] === 0) (i % 2 ? zeroOdd++ : zeroEven++);
+  if (n >= 4 && zeroOdd > n / 4 && zeroEven === 0) return { text: new TextDecoder('utf-16le').decode(b), encoding: 'utf-16le' };
+  if (n >= 4 && zeroEven > n / 4 && zeroOdd === 0) return { text: new TextDecoder('utf-16be').decode(b), encoding: 'utf-16be' };
+  try {
+    return { text: new TextDecoder('utf-8', { fatal: true }).decode(b), encoding: 'utf-8' };
+  } catch {
+    return { text: new TextDecoder('windows-1252').decode(b), encoding: 'windows-1252' };
+  }
+}

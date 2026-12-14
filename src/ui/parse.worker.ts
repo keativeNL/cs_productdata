@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { parseSourceCsv } from '../parse/sourceCsv';
+import { decodeText } from '../parse/encoding';
 
 export type WorkerIn = { file: File };
 export type WorkerOut =
@@ -14,7 +15,8 @@ self.onmessage = async (ev: MessageEvent<WorkerIn>) => {
   try {
     const { file } = ev.data;
     post({ type: 'progress', message: `Bestand lezen (${(file.size / 1e6).toFixed(1)} MB)…` });
-    const text = await file.text();
+    const { text, encoding } = decodeText(await file.arrayBuffer());
+    if (encoding !== 'utf-8') post({ type: 'progress', message: `Codering ${encoding} herkend…` });
     post({ type: 'progress', message: 'CSV parsen…' });
     const data = parseSourceCsv(text, file.name);
     post({ type: 'progress', message: `${data.rows.length.toLocaleString('nl-NL')} rijen gelezen, overdragen…` });

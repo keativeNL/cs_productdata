@@ -85,6 +85,9 @@ function splitLine(line: string): [string, string] | null {
   if (tab >= 0) return [line.slice(0, tab), line.slice(tab + 1)];
   const m = line.match(/^(.*?)[;,]\s*("?\{.*)$/);
   if (m) return [m[1], m[2]];
+  // Tabs vervangen door spaties (bijv. na kopiëren in Kladblok): splits op witruimte vóór de JSON.
+  const ws = line.match(/^(.*?)\s+("?\{.*)$/);
+  if (ws && ws[1].trim()) return [ws[1], ws[2]];
   return null;
 }
 
